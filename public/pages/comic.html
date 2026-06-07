@@ -54,7 +54,7 @@
     <li><a href="../index.html">Browse</a></li>
   </ul>
   <div class="nav-right">
-    <a href="admin.html"><button class="btn btn-ghost">Admin</button></a>
+
   </div>
 </nav>
 
@@ -72,7 +72,7 @@
 <footer>© 2026 InkRead</footer>
 
 <script>
-const API = 'http://localhost:3000/api';
+const API = '/api';
 const params = new URLSearchParams(location.search);
 const comicId = params.get('id');
 
@@ -90,7 +90,7 @@ async function load() {
     document.title = `${comic.title} — InkRead`;
 
     const coverHtml = comic.cover_image
-      ? `<img src="${API.replace('/api','')}/${comic.cover_image}" alt="${comic.title}">`
+      ? `<img src="${''}/${comic.cover_image}" alt="${comic.title}">`
       : `<div class="cover-placeholder">${comic.title[0]}</div>`;
 
     document.getElementById('comicHero').innerHTML = `

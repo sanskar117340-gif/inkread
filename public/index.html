@@ -83,7 +83,7 @@
       <i class="ti ti-search ico"></i>
       <input type="text" placeholder="Search titles..." id="searchInput"/>
     </div>
-    <a href="pages/admin.html"><button class="btn btn-ghost">Admin</button></a>
+
   </div>
 </nav>
 
@@ -129,11 +129,11 @@
 <footer>© 2026 InkRead — All rights reserved</footer>
 
 <script>
-const API = 'http://localhost:3000/api';
+const API = '/api';
 
 function comicCard(c) {
   const cover = c.cover_image
-    ? `<img src="${API.replace('/api','')}/${c.cover_image}" alt="${c.title}">`
+    ? `<img src="${''}/${c.cover_image}" alt="${c.title}">`
     : `<div class="cover-placeholder">${c.title[0]}</div>`;
   return `
     <a class="comic-card" href="pages/comic.html?id=${c.id}">
@@ -173,7 +173,7 @@ async function loadFeatured() {
     }
     const main = data[0];
     const sides = data.slice(1, 5);
-    const bgMain = main.cover_image ? `<img class="feat-main-bg" src="${API.replace('/api','')}/${main.cover_image}" alt="">` : '';
+    const bgMain = main.cover_image ? `<img class="feat-main-bg" src="${''}/${main.cover_image}" alt="">` : '';
     let html = `
       <a class="feat-main" href="pages/comic.html?id=${main.id}">
         ${bgMain}
@@ -188,7 +188,7 @@ async function loadFeatured() {
     sideGroups.forEach(group => {
       html += '<div class="feat-side">';
       group.forEach(c => {
-        const bg = c.cover_image ? `<img class="feat-small-bg" src="${API.replace('/api','')}/${c.cover_image}" alt="">` : '';
+        const bg = c.cover_image ? `<img class="feat-small-bg" src="${''}/${c.cover_image}" alt="">` : '';
         html += `<a class="feat-small" href="pages/comic.html?id=${c.id}">${bg}<div class="feat-small-overlay"></div><div class="feat-small-info"><div class="feat-small-title">${c.title}</div><div class="feat-small-genre">${c.genre}</div></div></a>`;
       });
       html += '</div>';
@@ -205,7 +205,7 @@ async function loadRankings() {
     if (!data.length) { grid.innerHTML = '<div style="color:var(--muted);font-size:13px">No data yet.</div>'; return; }
     grid.innerHTML = data.map((c, i) => {
       const cover = c.cover_image
-        ? `<img class="rank-cover" src="${API.replace('/api','')}/${c.cover_image}" alt="">`
+        ? `<img class="rank-cover" src="${''}/${c.cover_image}" alt="">`
         : `<div class="rank-cover-placeholder">${c.title[0]}</div>`;
       return `
         <a class="rank-item" href="pages/comic.html?id=${c.id}">

@@ -96,7 +96,7 @@
 </div>
 
 <script>
-const API = 'http://localhost:3000/api';
+const API = '/api';
 const params = new URLSearchParams(location.search);
 const comicId = params.get('comic');
 const chapterId = params.get('chapter');
@@ -152,7 +152,7 @@ function renderSingle() {
   document.getElementById('readerBody').innerHTML = `
     <div class="page-view">
       <div class="page-img-wrap">
-        <img src="${API.replace('/api','')}/${p.image_path}" alt="Page ${p.page_number}"/>
+        <img src="${''}/${p.image_path}" alt="Page ${p.page_number}"/>
         <div class="page-click-left" onclick="prevPage()"></div>
         <div class="page-click-right" onclick="nextPage()"></div>
       </div>
@@ -165,7 +165,7 @@ function renderSingle() {
 }
 
 function renderStrip() {
-  const imgs = pages.map(p => `<img src="${API.replace('/api','')}/${p.image_path}" alt="Page ${p.page_number}" loading="lazy"/>`).join('');
+  const imgs = pages.map(p => `<img src="${''}/${p.image_path}" alt="Page ${p.page_number}" loading="lazy"/>`).join('');
   document.getElementById('readerBody').innerHTML = `
     <div class="strip-view">${imgs}</div>
     <div class="chapter-nav">

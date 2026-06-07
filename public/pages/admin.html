@@ -206,7 +206,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const API = 'http://localhost:3000/api';
+const API = '/api';
 
 function showPanel(name) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -306,7 +306,7 @@ async function loadAdminComics() {
     if (!data.length) { grid.innerHTML = '<div style="color:var(--muted);font-size:13px">No comics yet. Add one!</div>'; return; }
     grid.innerHTML = data.map(c => {
       const cover = c.cover_image
-        ? `<img src="${API.replace('/api','')}/${c.cover_image}" alt="">`
+        ? `<img src="${''}/${c.cover_image}" alt="">`
         : `<div class="placeholder">${c.title[0]}</div>`;
       return `
         <div class="admin-comic-card">
