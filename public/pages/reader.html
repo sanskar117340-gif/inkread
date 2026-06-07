@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Reader — InkRead</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+  <style>
+    body { background: #000; }
+
+    .reader-nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 1.5rem; height: 52px;
+      background: rgba(0,0,0,.9); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 100;
+      transition: opacity .3s;
+    }
+    .reader-nav.hidden { opacity: 0; pointer-events: none; }
+    .reader-nav-left { display: flex; align-items: center; gap: 12px; }
+    .back-btn { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; transition: color .2s; }
+    .back-btn:hover { color: var(--text); }
+    .reader-title { font-size: 13px; font-weight: 500; }
+    .reader-chapter { font-size: 12px; color: var(--muted); margin-left: 4px; }
+
+    .reader-controls { display: flex; align-items: center; gap: 8px; }
+    .ctrl-btn {
+      width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg2); color: var(--text); font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      transition: border-color .2s, background .2s;
+    }
+    .ctrl-btn:hover { border-color: rgba(255,255,255,.3); background: var(--bg3); }
+    .ctrl-btn:disabled { opacity: .3; cursor: not-allowed; }
+    .page-indicator { font-size: 13px; color: var(--muted); min-width: 70px; text-align: center; }
+
+    .mode-toggle { display: flex; background: var(--bg3); border-radius: 8px; border: 1px solid var(--border); overflow: hidden; }
+    .mode-btn { padding: 5px 10px; font-size: 12px; color: var(--muted); cursor: pointer; transition: all .2s; font-family: var(--font-body); border: none; background: none; }
+    .mode-btn.active { background: var(--accent); color: #fff; }
+
+    .reader-body { min-height: calc(100vh - 52px); display: flex; flex-direction: column; align-items: center; }
+
+    /* Single page mode */
+    .page-view { display: flex; align-items: center; justify-content: center; padding: 1.5rem; min-height: calc(100vh - 52px); width: 100%; }
+    .page-img-wrap { position: relative; max-height: calc(100vh - 100px); }
+    .page-img-wrap img { max-height: calc(100vh - 100px); max-width: min(800px, 100%); width: auto; height: auto; display: block; border-radius: 4px; }
+    .page-click-left, .page-click-right {
+      position: absolute; top: 0; bottom: 0; width: 40%; cursor: pointer;
+    }
+    .page-click-left { left: 0; }
+    .page-click-right { right: 0; }
+
+    /* Long strip mode */
+    .strip-view { display: flex; flex-direction: column; align-items: center; padding: 1rem; gap: 2px; width: 100%; }
+    .strip-view img { max-width: min(800px, 100%); width: 100%; height: auto; display: block; }
+
+    .empty-reader { text-align: center; padding: 5rem 2rem; color: var(--muted); }
+    .empty-reader i { font-size: 64px; display: block; margin-bottom: 1rem; opacity: .2; }
+
+    .chapter-nav {
+      display: flex; gap: 12px; padding: 2rem; justify-content: center;
+      border-top: 1px solid var(--border); width: 100%;
+    }
+    .ch-nav-btn {
+      display: flex; align-items: center; gap: 8px; padding: 10px 20px;
+      background: var(--bg2); border: 1px solid var(--border); border-radius: 10px;
+      color: var(--text); font-size: 13px; transition: border-color .2s;
+    }
+    .ch-nav-btn:hover { border-color: rgba(255,255,255,.3); }
+    .ch-nav-btn:disabled { opacity: .3; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+
+<nav class="reader-nav" id="readerNav">
+  <div class="reader-nav-left">
+    <a href="#" class="back-btn" id="backBtn"><i class="ti ti-arrow-left"></i> Back</a>
+    <div>
+      <span class="reader-title" id="readerTitle">Loading...</span>
+      <span class="reader-chapter" id="readerChapter"></span>
+    </div>
+  </div>
+  <div class="reader-controls">
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="modeSingle" onclick="setMode('single')">Single</button>
+      <button class="mode-btn" id="modeStrip" onclick="setMode('strip')">Strip</button>
+    </div>
+    <button class="ctrl-btn" id="btnPrev" onclick="prevPage()" title="Previous page"><i class="ti ti-chevron-left"></i></button>
+    <span class="page-indicator" id="pageIndicator">— / —</span>
+    <button class="ctrl-btn" id="btnNext" onclick="nextPage()" title="Next page"><i class="ti ti-chevron-right"></i></button>
+  </div>
+</nav>
+
+<div class="reader-body" id="readerBody">
+  <div style="color:var(--muted);padding:4rem;font-size:13px">Loading...</div>
+</div>
+
+<script>
+const API = 'http://localhost:3000/api';
+const params = new URLSearchParams(location.search);
+const comicId = params.get('comic');
+const chapterId = params.get('chapter');
+
+let pages = [];
+let currentPage = 0;
+let mode = 'single';
+let comic = null;
+let chapter = null;
+let allChapters = [];
+
+if (!comicId || !chapterId) location.href = '../index.html';
+
+document.getElementById('backBtn').href = `comic.html?id=${comicId}`;
+
+async function load() {
+  try {
+    const [comicRes, chapRes, pagesRes, allChapsRes] = await Promise.all([
+      fetch(`${API}/comics/${comicId}`),
+      fetch(`${API}/chapters/${chapterId}`),
+      fetch(`${API}/chapters/${chapterId}/pages`),
+      fetch(`${API}/comics/${comicId}/chapters`)
+    ]);
+    comic = await comicRes.json();
+    chapter = await chapRes.json();
+    pages = await pagesRes.json();
+    allChapters = await allChapsRes.json();
+
+    document.title = `${comic.title} Ch.${chapter.number} — InkRead`;
+    document.getElementById('readerTitle').textContent = comic.title;
+    document.getElementById('readerChapter').textContent = `Chapter ${chapter.number}${chapter.title ? ' — ' + chapter.title : ''}`;
+
+    if (!pages.length) {
+      document.getElementById('readerBody').innerHTML = `<div class="empty-reader"><i class="ti ti-photo-off"></i>No pages uploaded for this chapter yet.</div>`;
+      return;
+    }
+
+    render();
+  } catch(e) {
+    document.getElementById('readerBody').innerHTML = `<div class="empty-reader"><i class="ti ti-wifi-off"></i>Could not connect to server.</div>`;
+  }
+}
+
+function render() {
+  updateIndicator();
+  if (mode === 'single') renderSingle();
+  else renderStrip();
+  updateNavButtons();
+}
+
+function renderSingle() {
+  const p = pages[currentPage];
+  document.getElementById('readerBody').innerHTML = `
+    <div class="page-view">
+      <div class="page-img-wrap">
+        <img src="${API.replace('/api','')}/${p.image_path}" alt="Page ${p.page_number}"/>
+        <div class="page-click-left" onclick="prevPage()"></div>
+        <div class="page-click-right" onclick="nextPage()"></div>
+      </div>
+    </div>
+    <div class="chapter-nav">
+      ${prevChapter() ? `<a href="reader.html?comic=${comicId}&chapter=${prevChapter().id}" class="ch-nav-btn"><i class="ti ti-arrow-left"></i> Prev chapter</a>` : '<button class="ch-nav-btn" disabled><i class="ti ti-arrow-left"></i> Prev chapter</button>'}
+      <a href="comic.html?id=${comicId}" class="ch-nav-btn"><i class="ti ti-list"></i> Chapter list</a>
+      ${nextChapter() ? `<a href="reader.html?comic=${comicId}&chapter=${nextChapter().id}" class="ch-nav-btn">Next chapter <i class="ti ti-arrow-right"></i></a>` : '<button class="ch-nav-btn" disabled>Next chapter <i class="ti ti-arrow-right"></i></button>'}
+    </div>`;
+}
+
+function renderStrip() {
+  const imgs = pages.map(p => `<img src="${API.replace('/api','')}/${p.image_path}" alt="Page ${p.page_number}" loading="lazy"/>`).join('');
+  document.getElementById('readerBody').innerHTML = `
+    <div class="strip-view">${imgs}</div>
+    <div class="chapter-nav">
+      ${prevChapter() ? `<a href="reader.html?comic=${comicId}&chapter=${prevChapter().id}" class="ch-nav-btn"><i class="ti ti-arrow-left"></i> Prev chapter</a>` : '<button class="ch-nav-btn" disabled><i class="ti ti-arrow-left"></i> Prev chapter</button>'}
+      <a href="comic.html?id=${comicId}" class="ch-nav-btn"><i class="ti ti-list"></i> Chapter list</a>
+      ${nextChapter() ? `<a href="reader.html?comic=${comicId}&chapter=${nextChapter().id}" class="ch-nav-btn">Next chapter <i class="ti ti-arrow-right"></i></a>` : '<button class="ch-nav-btn" disabled>Next chapter <i class="ti ti-arrow-right"></i></button>'}
+    </div>`;
+}
+
+function prevChapter() {
+  const idx = allChapters.findIndex(c => c.id == chapterId);
+  return idx > 0 ? allChapters[idx - 1] : null;
+}
+function nextChapter() {
+  const idx = allChapters.findIndex(c => c.id == chapterId);
+  return idx < allChapters.length - 1 ? allChapters[idx + 1] : null;
+}
+
+function prevPage() {
+  if (currentPage > 0) { currentPage--; render(); window.scrollTo(0,0); }
+}
+function nextPage() {
+  if (currentPage < pages.length - 1) { currentPage++; render(); window.scrollTo(0,0); }
+}
+function updateIndicator() {
+  document.getElementById('pageIndicator').textContent = pages.length ? `${currentPage + 1} / ${pages.length}` : '— / —';
+}
+function updateNavButtons() {
+  document.getElementById('btnPrev').disabled = currentPage === 0;
+  document.getElementById('btnNext').disabled = currentPage === pages.length - 1;
+}
+function setMode(m) {
+  mode = m;
+  document.getElementById('modeSingle').classList.toggle('active', m === 'single');
+  document.getElementById('modeStrip').classList.toggle('active', m === 'strip');
+  document.getElementById('btnPrev').style.display = m === 'strip' ? 'none' : '';
+  document.getElementById('btnNext').style.display = m === 'strip' ? 'none' : '';
+  document.getElementById('pageIndicator').style.display = m === 'strip' ? 'none' : '';
+  render();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') prevPage();
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nextPage();
+});
+
+let navTimeout;
+document.addEventListener('mousemove', () => {
+  document.getElementById('readerNav').classList.remove('hidden');
+  clearTimeout(navTimeout);
+  navTimeout = setTimeout(() => document.getElementById('readerNav').classList.add('hidden'), 3000);
+});
+
+load();
+</script>
+</body>
+</html>

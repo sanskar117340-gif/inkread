@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin — InkRead</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+  <style>
+    .admin-layout { display: grid; grid-template-columns: 220px 1fr; min-height: calc(100vh - 58px); }
+    .sidebar { border-right: 1px solid var(--border); padding: 1.5rem 1rem; background: var(--bg2); }
+    .sidebar-title { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 1rem; padding: 0 .5rem; }
+    .sidebar-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; font-size: 14px; color: var(--muted); cursor: pointer; transition: all .2s; margin-bottom: 2px; }
+    .sidebar-item:hover, .sidebar-item.active { background: var(--bg3); color: var(--text); }
+    .sidebar-item i { font-size: 16px; }
+
+    .admin-content { padding: 2rem; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .panel-title { font-family: var(--font-display); font-size: 26px; letter-spacing: .5px; margin-bottom: 1.5rem; }
+
+    .form-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; }
+    .form-title { font-size: 15px; font-weight: 500; margin-bottom: 1.2rem; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 12px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: .5px; }
+    input[type=text], input[type=number], select, textarea {
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 12px; color: var(--text);
+      font-size: 14px; font-family: var(--font-body); outline: none;
+      transition: border-color .2s; width: 100%;
+    }
+    input:focus, select:focus, textarea:focus { border-color: rgba(255,255,255,.3); }
+    select option { background: var(--bg3); }
+    textarea { resize: vertical; min-height: 80px; }
+    .file-drop {
+      border: 2px dashed var(--border); border-radius: 10px; padding: 2rem;
+      text-align: center; cursor: pointer; transition: border-color .2s; position: relative;
+    }
+    .file-drop:hover, .file-drop.drag { border-color: var(--accent); }
+    .file-drop input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+    .file-drop i { font-size: 32px; color: var(--muted); display: block; margin-bottom: 8px; }
+    .file-drop p { font-size: 13px; color: var(--muted); }
+    .file-drop .file-name { font-size: 13px; color: var(--accent); margin-top: 6px; }
+    .submit-btn { background: var(--accent); color: #fff; padding: 10px 24px; border-radius: 10px; font-size: 14px; font-weight: 600; transition: opacity .2s; border: none; cursor: pointer; font-family: var(--font-body); }
+    .submit-btn:hover { opacity: .88; }
+    .submit-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+    .comic-list-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+    .admin-comic-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; cursor: pointer; transition: border-color .2s; }
+    .admin-comic-card:hover { border-color: rgba(255,255,255,.3); }
+    .admin-comic-card .cover { aspect-ratio: 3/4; background: var(--bg3); overflow: hidden; }
+    .admin-comic-card .cover img { width: 100%; height: 100%; object-fit: cover; }
+    .admin-comic-card .cover .placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 48px; color: var(--muted); }
+    .admin-comic-card .info { padding: 10px; }
+    .admin-comic-card .info .name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .admin-comic-card .info .meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .admin-comic-card .actions { display: flex; gap: 6px; padding: 0 10px 10px; }
+    .action-btn { flex: 1; padding: 5px; border-radius: 6px; font-size: 12px; border: 1px solid var(--border); color: var(--muted); background: none; cursor: pointer; transition: all .2s; font-family: var(--font-body); }
+    .action-btn:hover { background: var(--bg3); color: var(--text); }
+    .action-btn.danger:hover { background: rgba(232,67,58,.15); color: var(--accent); border-color: var(--accent); }
+
+    .chapter-form { background: var(--bg3); border: 1px solid var(--border); border-radius: 10px; padding: 1.2rem; margin-bottom: 1rem; }
+    .pages-preview { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .page-thumb { width: 60px; height: 80px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border); }
+
+    .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; background: var(--bg3); border: 1px solid var(--border); border-radius: 10px; padding: 12px 18px; font-size: 14px; transform: translateY(80px); opacity: 0; transition: all .3s; z-index: 999; }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { border-color: #4ade80; color: #4ade80; }
+    .toast.error { border-color: var(--accent); color: var(--accent); }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="../index.html" class="logo">INK<span>.</span>READ</a>
+  <div class="nav-right">
+    <a href="../index.html"><button class="btn btn-ghost"><i class="ti ti-eye"></i> View site</button></a>
+  </div>
+</nav>
+
+<div class="admin-layout">
+  <div class="sidebar">
+    <div class="sidebar-title">Admin</div>
+    <div class="sidebar-item active" onclick="showPanel('comics')"><i class="ti ti-books"></i> Comics</div>
+    <div class="sidebar-item" onclick="showPanel('add-comic')"><i class="ti ti-plus"></i> Add comic</div>
+    <div class="sidebar-item" onclick="showPanel('chapters')"><i class="ti ti-file-plus"></i> Add chapter</div>
+  </div>
+
+  <div class="admin-content">
+
+    <!-- Comics list panel -->
+    <div class="panel active" id="panel-comics">
+      <div class="panel-title">All comics</div>
+      <div class="comic-list-grid" id="adminComicGrid">
+        <div style="color:var(--muted);font-size:13px">Loading...</div>
+      </div>
+    </div>
+
+    <!-- Add comic panel -->
+    <div class="panel" id="panel-add-comic">
+      <div class="panel-title">Add comic</div>
+      <div class="form-card">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Title</label>
+            <input type="text" id="comicTitle" placeholder="e.g. Hollow Blade Chronicles"/>
+          </div>
+          <div class="form-group">
+            <label>Author</label>
+            <input type="text" id="comicAuthor" placeholder="Author name"/>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Genre</label>
+            <select id="comicGenre">
+              <option value="action">Action</option>
+              <option value="romance">Romance</option>
+              <option value="horror">Horror</option>
+              <option value="sci-fi">Sci-fi</option>
+              <option value="fantasy">Fantasy</option>
+              <option value="slice-of-life">Slice of life</option>
+              <option value="thriller">Thriller</option>
+              <option value="comedy">Comedy</option>
+              <option value="drama">Drama</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Type</label>
+            <select id="comicType">
+              <option value="manga">Manga</option>
+              <option value="comic">Comic</option>
+              <option value="manhwa">Manhwa</option>
+              <option value="manhua">Manhua</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Status</label>
+            <select id="comicStatus">
+              <option value="ongoing">Ongoing</option>
+              <option value="completed">Completed</option>
+              <option value="hiatus">Hiatus</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group full">
+            <label>Description</label>
+            <textarea id="comicDesc" placeholder="Brief description of the story..."></textarea>
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:1rem">
+          <label>Cover image</label>
+          <div class="file-drop" id="coverDrop">
+            <input type="file" id="coverFile" accept="image/*" onchange="previewCover(this)"/>
+            <i class="ti ti-photo-plus"></i>
+            <p>Click or drag to upload cover image</p>
+            <div class="file-name" id="coverFileName"></div>
+          </div>
+        </div>
+        <button class="submit-btn" onclick="addComic()">Add comic</button>
+      </div>
+    </div>
+
+    <!-- Add chapter panel -->
+    <div class="panel" id="panel-chapters">
+      <div class="panel-title">Add chapter</div>
+      <div class="form-card">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Comic</label>
+            <select id="chapterComicId">
+              <option value="">Select a comic...</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Chapter number</label>
+            <input type="number" id="chapterNum" placeholder="e.g. 1" min="1"/>
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:12px">
+          <label>Chapter title (optional)</label>
+          <input type="text" id="chapterTitle" placeholder="e.g. The beginning"/>
+        </div>
+        <div class="form-group" style="margin-bottom:1rem">
+          <label>Pages (images in order)</label>
+          <div class="file-drop" id="pagesDrop">
+            <input type="file" id="pagesFiles" accept="image/*" multiple onchange="previewPages(this)"/>
+            <i class="ti ti-photos"></i>
+            <p>Click or drag to upload page images (multiple files)</p>
+            <div class="file-name" id="pagesFileName"></div>
+          </div>
+          <div class="pages-preview" id="pagesPreview"></div>
+        </div>
+        <button class="submit-btn" onclick="addChapter()">Upload chapter</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'http://localhost:3000/api';
+
+function showPanel(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-item').forEach(s => s.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (name === 'comics') loadAdminComics();
+  if (name === 'chapters') loadComicsForSelect();
+}
+
+function toast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function previewCover(input) {
+  const f = input.files[0];
+  if (f) document.getElementById('coverFileName').textContent = f.name;
+}
+
+function previewPages(input) {
+  const files = Array.from(input.files);
+  document.getElementById('pagesFileName').textContent = `${files.length} file(s) selected`;
+  const preview = document.getElementById('pagesPreview');
+  preview.innerHTML = '';
+  files.slice(0, 12).forEach(f => {
+    const img = document.createElement('img');
+    img.className = 'page-thumb';
+    img.src = URL.createObjectURL(f);
+    preview.appendChild(img);
+  });
+  if (files.length > 12) {
+    const more = document.createElement('div');
+    more.style.cssText = 'width:60px;height:80px;border-radius:6px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);border:1px solid var(--border)';
+    more.textContent = `+${files.length - 12}`;
+    preview.appendChild(more);
+  }
+}
+
+async function addComic() {
+  const title = document.getElementById('comicTitle').value.trim();
+  if (!title) { toast('Please enter a title', 'error'); return; }
+  const fd = new FormData();
+  fd.append('title', title);
+  fd.append('author', document.getElementById('comicAuthor').value);
+  fd.append('genre', document.getElementById('comicGenre').value);
+  fd.append('type', document.getElementById('comicType').value);
+  fd.append('status', document.getElementById('comicStatus').value);
+  fd.append('description', document.getElementById('comicDesc').value);
+  const coverFile = document.getElementById('coverFile').files[0];
+  if (coverFile) fd.append('cover', coverFile);
+  try {
+    const res = await fetch(`${API}/comics`, { method: 'POST', body: fd });
+    if (res.ok) {
+      toast('Comic added!');
+      document.getElementById('comicTitle').value = '';
+      document.getElementById('comicDesc').value = '';
+      document.getElementById('coverFileName').textContent = '';
+    } else {
+      toast('Error adding comic', 'error');
+    }
+  } catch(e) { toast('Server error', 'error'); }
+}
+
+async function addChapter() {
+  const comicId = document.getElementById('chapterComicId').value;
+  const num = document.getElementById('chapterNum').value;
+  const files = document.getElementById('pagesFiles').files;
+  if (!comicId) { toast('Select a comic', 'error'); return; }
+  if (!num) { toast('Enter chapter number', 'error'); return; }
+  if (!files.length) { toast('Upload at least one page', 'error'); return; }
+  const fd = new FormData();
+  fd.append('number', num);
+  fd.append('title', document.getElementById('chapterTitle').value);
+  Array.from(files).forEach(f => fd.append('pages', f));
+  try {
+    const res = await fetch(`${API}/comics/${comicId}/chapters`, { method: 'POST', body: fd });
+    if (res.ok) {
+      toast(`Chapter ${num} uploaded!`);
+      document.getElementById('chapterNum').value = '';
+      document.getElementById('chapterTitle').value = '';
+      document.getElementById('pagesFileName').textContent = '';
+      document.getElementById('pagesPreview').innerHTML = '';
+    } else {
+      toast('Error uploading chapter', 'error');
+    }
+  } catch(e) { toast('Server error', 'error'); }
+}
+
+async function loadAdminComics() {
+  try {
+    const res = await fetch(`${API}/comics`);
+    const data = await res.json();
+    const grid = document.getElementById('adminComicGrid');
+    if (!data.length) { grid.innerHTML = '<div style="color:var(--muted);font-size:13px">No comics yet. Add one!</div>'; return; }
+    grid.innerHTML = data.map(c => {
+      const cover = c.cover_image
+        ? `<img src="${API.replace('/api','')}/${c.cover_image}" alt="">`
+        : `<div class="placeholder">${c.title[0]}</div>`;
+      return `
+        <div class="admin-comic-card">
+          <div class="cover">${cover}</div>
+          <div class="info">
+            <div class="name">${c.title}</div>
+            <div class="meta">${c.genre} · ${c.type}</div>
+          </div>
+          <div class="actions">
+            <button class="action-btn" onclick="window.open('../pages/comic.html?id=${c.id}')">View</button>
+            <button class="action-btn danger" onclick="deleteComic(${c.id}, '${c.title.replace(/'/g,"\\'")}')">Delete</button>
+          </div>
+        </div>`;
+    }).join('');
+  } catch(e) { document.getElementById('adminComicGrid').innerHTML = '<div style="color:var(--muted);font-size:13px">Server not running.</div>'; }
+}
+
+async function loadComicsForSelect() {
+  try {
+    const res = await fetch(`${API}/comics`);
+    const data = await res.json();
+    const sel = document.getElementById('chapterComicId');
+    sel.innerHTML = '<option value="">Select a comic...</option>' + data.map(c => `<option value="${c.id}">${c.title}</option>`).join('');
+  } catch(e) {}
+}
+
+async function deleteComic(id, title) {
+  if (!confirm(`Delete "${title}"? This will remove all chapters and pages.`)) return;
+  try {
+    const res = await fetch(`${API}/comics/${id}`, { method: 'DELETE' });
+    if (res.ok) { toast('Deleted.'); loadAdminComics(); }
+    else toast('Error deleting', 'error');
+  } catch(e) { toast('Server error', 'error'); }
+}
+
+loadAdminComics();
+</script>
+</body>
+</html>

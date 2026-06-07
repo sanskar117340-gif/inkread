@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>InkRead — Read Manga & Comics</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+  <style>
+    .hero { padding: 2rem 2rem 1.5rem; border-bottom: 1px solid var(--border); }
+    .hero-label { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 1rem; }
+    .featured-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; height: 280px; }
+    .feat-main {
+      border-radius: 12px; overflow: hidden; position: relative;
+      background: var(--bg3); display: flex; align-items: flex-end;
+      padding: 1.5rem; cursor: pointer; transition: opacity .2s;
+    }
+    .feat-main:hover { opacity: .9; }
+    .feat-main-bg { position: absolute; inset: 0; object-fit: cover; width: 100%; height: 100%; }
+    .feat-main-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.85) 0%, transparent 60%); }
+    .feat-main-info { position: relative; z-index: 1; }
+    .feat-main-title { font-family: var(--font-display); font-size: 28px; letter-spacing: 1px; line-height: 1; margin-bottom: 4px; }
+    .feat-main-meta { font-size: 12px; color: rgba(255,255,255,.55); }
+    .feat-badge { position: absolute; top: 12px; left: 12px; z-index: 2; background: var(--accent); color: #fff; font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 4px; text-transform: uppercase; letter-spacing: .5px; }
+    .feat-side { display: grid; grid-template-rows: 1fr 1fr; gap: 12px; }
+    .feat-small {
+      border-radius: 12px; overflow: hidden; position: relative;
+      background: var(--bg3); display: flex; align-items: flex-end;
+      padding: 1rem; cursor: pointer; transition: opacity .2s;
+    }
+    .feat-small:hover { opacity: .9; }
+    .feat-small-bg { position: absolute; inset: 0; object-fit: cover; width: 100%; height: 100%; }
+    .feat-small-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.8) 0%, transparent 70%); }
+    .feat-small-info { position: relative; z-index: 1; }
+    .feat-small-title { font-size: 14px; font-weight: 500; }
+    .feat-small-genre { font-size: 11px; color: rgba(255,255,255,.45); }
+
+    .section { padding: 1.5rem 2rem; }
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+    .section-title { font-family: var(--font-display); font-size: 22px; letter-spacing: .5px; }
+    .view-all { font-size: 13px; color: var(--accent); display: flex; align-items: center; gap: 4px; }
+    .view-all:hover { opacity: .8; }
+    .genre-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1.2rem; }
+    .genre-btn { padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 500; border: 1px solid var(--border); color: var(--muted); background: none; cursor: pointer; transition: all .2s; font-family: var(--font-body); }
+    .genre-btn:hover, .genre-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .comics-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; }
+
+    .divider { height: 1px; background: var(--border); margin: 0 2rem; }
+
+    .ranking-section { padding: 1.5rem 2rem; }
+    .rank-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .rank-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; cursor: pointer; transition: border-color .2s; }
+    .rank-item:hover { border-color: rgba(255,255,255,.2); }
+    .rank-num { font-family: var(--font-display); font-size: 22px; min-width: 28px; color: var(--muted); }
+    .rank-num.top3 { color: var(--accent); }
+    .rank-cover { width: 38px; height: 50px; border-radius: 6px; background: var(--bg3); object-fit: cover; flex-shrink: 0; }
+    .rank-cover-placeholder { width: 38px; height: 50px; border-radius: 6px; background: var(--bg3); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+    .rank-info { flex: 1; min-width: 0; }
+    .rank-title { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rank-views { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .rank-trend { color: #4ade80; font-weight: 500; }
+
+    @media (max-width: 768px) {
+      .featured-grid { grid-template-columns: 1fr; height: auto; }
+      .feat-side { grid-template-rows: none; grid-template-columns: 1fr 1fr; }
+      .comics-grid { grid-template-columns: repeat(3, 1fr); }
+      .rank-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">INK<span>.</span>READ</div>
+  <ul class="nav-links">
+    <li><a href="index.html">Browse</a></li>
+    <li><a href="index.html?genre=manga">Manga</a></li>
+    <li><a href="index.html?genre=comic">Comics</a></li>
+    <li><a href="index.html?sort=new">New releases</a></li>
+  </ul>
+  <div class="nav-right">
+    <div class="search-wrap">
+      <i class="ti ti-search ico"></i>
+      <input type="text" placeholder="Search titles..." id="searchInput"/>
+    </div>
+    <a href="pages/admin.html"><button class="btn btn-ghost">Admin</button></a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-label">Featured this week</div>
+  <div class="featured-grid" id="featuredGrid">
+    <div style="color:var(--muted);display:flex;align-items:center;justify-content:center;font-size:13px">Loading...</div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-header">
+    <span class="section-title">Latest updates</span>
+    <a href="#" class="view-all">View all <i class="ti ti-arrow-right"></i></a>
+  </div>
+  <div class="genre-bar" id="genreBar">
+    <button class="genre-btn active" data-genre="all">All</button>
+    <button class="genre-btn" data-genre="action">Action</button>
+    <button class="genre-btn" data-genre="romance">Romance</button>
+    <button class="genre-btn" data-genre="horror">Horror</button>
+    <button class="genre-btn" data-genre="sci-fi">Sci-fi</button>
+    <button class="genre-btn" data-genre="fantasy">Fantasy</button>
+    <button class="genre-btn" data-genre="slice-of-life">Slice of life</button>
+    <button class="genre-btn" data-genre="thriller">Thriller</button>
+  </div>
+  <div class="comics-grid" id="comicsGrid">
+    <div style="color:var(--muted);font-size:13px;grid-column:1/-1">Loading comics...</div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<div class="ranking-section">
+  <div class="section-header">
+    <span class="section-title">Weekly rankings</span>
+    <a href="#" class="view-all">Full chart <i class="ti ti-arrow-right"></i></a>
+  </div>
+  <div class="rank-grid" id="rankGrid">
+    <div style="color:var(--muted);font-size:13px">Loading rankings...</div>
+  </div>
+</div>
+
+<footer>© 2026 InkRead — All rights reserved</footer>
+
+<script>
+const API = 'http://localhost:3000/api';
+
+function comicCard(c) {
+  const cover = c.cover_image
+    ? `<img src="${API.replace('/api','')}/${c.cover_image}" alt="${c.title}">`
+    : `<div class="cover-placeholder">${c.title[0]}</div>`;
+  return `
+    <a class="comic-card" href="pages/comic.html?id=${c.id}">
+      <div class="cover">
+        ${cover}
+        ${c.latest_chapter ? `<span class="badge">Ch.${c.latest_chapter}</span>` : ''}
+        ${c.updated_recently ? '<span class="new-dot"></span>' : ''}
+      </div>
+      <div class="info">
+        <div class="title">${c.title}</div>
+        <div class="meta">${c.genre} · ${c.type}</div>
+      </div>
+    </a>`;
+}
+
+async function loadComics(genre = 'all') {
+  try {
+    const url = genre === 'all' ? `${API}/comics` : `${API}/comics?genre=${genre}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    const grid = document.getElementById('comicsGrid');
+    if (!data.length) { grid.innerHTML = '<div style="color:var(--muted);font-size:13px;grid-column:1/-1">No comics found. Add some from the admin panel.</div>'; return; }
+    grid.innerHTML = data.map(comicCard).join('');
+  } catch(e) {
+    document.getElementById('comicsGrid').innerHTML = '<div style="color:var(--muted);font-size:13px;grid-column:1/-1">Could not connect to server. Make sure the backend is running.</div>';
+  }
+}
+
+async function loadFeatured() {
+  try {
+    const res = await fetch(`${API}/comics?limit=5`);
+    const data = await res.json();
+    const grid = document.getElementById('featuredGrid');
+    if (!data.length) {
+      grid.innerHTML = '<div style="color:var(--muted);font-size:13px;display:flex;align-items:center;justify-content:center;grid-column:1/-1">No comics yet. <a href="pages/admin.html" style="color:var(--accent);margin-left:6px">Add some →</a></div>';
+      return;
+    }
+    const main = data[0];
+    const sides = data.slice(1, 5);
+    const bgMain = main.cover_image ? `<img class="feat-main-bg" src="${API.replace('/api','')}/${main.cover_image}" alt="">` : '';
+    let html = `
+      <a class="feat-main" href="pages/comic.html?id=${main.id}">
+        ${bgMain}
+        <div class="feat-main-overlay"></div>
+        <span class="feat-badge">Featured</span>
+        <div class="feat-main-info">
+          <div class="feat-main-title">${main.title}</div>
+          <div class="feat-main-meta">${main.genre} · ${main.type}</div>
+        </div>
+      </a>`;
+    const sideGroups = [sides.slice(0,2), sides.slice(2,4)];
+    sideGroups.forEach(group => {
+      html += '<div class="feat-side">';
+      group.forEach(c => {
+        const bg = c.cover_image ? `<img class="feat-small-bg" src="${API.replace('/api','')}/${c.cover_image}" alt="">` : '';
+        html += `<a class="feat-small" href="pages/comic.html?id=${c.id}">${bg}<div class="feat-small-overlay"></div><div class="feat-small-info"><div class="feat-small-title">${c.title}</div><div class="feat-small-genre">${c.genre}</div></div></a>`;
+      });
+      html += '</div>';
+    });
+    grid.innerHTML = html;
+  } catch(e) {}
+}
+
+async function loadRankings() {
+  try {
+    const res = await fetch(`${API}/comics?sort=views&limit=8`);
+    const data = await res.json();
+    const grid = document.getElementById('rankGrid');
+    if (!data.length) { grid.innerHTML = '<div style="color:var(--muted);font-size:13px">No data yet.</div>'; return; }
+    grid.innerHTML = data.map((c, i) => {
+      const cover = c.cover_image
+        ? `<img class="rank-cover" src="${API.replace('/api','')}/${c.cover_image}" alt="">`
+        : `<div class="rank-cover-placeholder">${c.title[0]}</div>`;
+      return `
+        <a class="rank-item" href="pages/comic.html?id=${c.id}">
+          <span class="rank-num ${i < 3 ? 'top3' : ''}">${i+1}</span>
+          ${cover}
+          <div class="rank-info">
+            <div class="rank-title">${c.title}</div>
+            <div class="rank-views">${(c.views||0).toLocaleString()} views</div>
+          </div>
+        </a>`;
+    }).join('');
+  } catch(e) {}
+}
+
+document.getElementById('genreBar').addEventListener('click', e => {
+  if (e.target.classList.contains('genre-btn')) {
+    document.querySelectorAll('.genre-btn').forEach(b => b.classList.remove('active'));
+    e.target.classList.add('active');
+    loadComics(e.target.dataset.genre);
+  }
+});
+
+document.getElementById('searchInput').addEventListener('input', async e => {
+  const q = e.target.value.trim();
+  if (!q) { loadComics(); return; }
+  try {
+    const res = await fetch(`${API}/comics/search?q=${encodeURIComponent(q)}`);
+    const data = await res.json();
+    document.getElementById('comicsGrid').innerHTML = data.length ? data.map(comicCard).join('') : '<div style="color:var(--muted);font-size:13px;grid-column:1/-1">No results found.</div>';
+  } catch(e) {}
+});
+
+loadFeatured();
+loadComics();
+loadRankings();
+</script>
+</body>
+</html>

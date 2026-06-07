@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Comic — InkRead</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+  <style>
+    .comic-hero { display: flex; gap: 2.5rem; padding: 2.5rem 2rem; border-bottom: 1px solid var(--border); }
+    .comic-cover-wrap { flex-shrink: 0; width: 200px; }
+    .comic-cover-wrap img, .comic-cover-wrap .cover-placeholder {
+      width: 200px; height: 280px; border-radius: 12px; object-fit: cover;
+      background: var(--bg3); display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-display); font-size: 64px; color: var(--muted);
+    }
+    .comic-info { flex: 1; }
+    .comic-title-main { font-family: var(--font-display); font-size: 42px; letter-spacing: 1px; line-height: 1; margin-bottom: .5rem; }
+    .comic-tags { display: flex; gap: 8px; flex-wrap: wrap; margin: .8rem 0; }
+    .comic-desc { font-size: 14px; color: var(--muted); line-height: 1.7; max-width: 600px; margin-bottom: 1.2rem; }
+    .comic-stats { display: flex; gap: 2rem; margin-bottom: 1.5rem; }
+    .stat { }
+    .stat-val { font-family: var(--font-display); font-size: 22px; }
+    .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+    .btn-read { display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: #fff; padding: 10px 24px; border-radius: 10px; font-size: 14px; font-weight: 600; transition: opacity .2s; }
+    .btn-read:hover { opacity: .88; }
+
+    .chapters-section { padding: 1.5rem 2rem; }
+    .section-title { font-family: var(--font-display); font-size: 22px; letter-spacing: .5px; margin-bottom: 1rem; }
+    .chapter-list { display: flex; flex-direction: column; gap: 4px; }
+    .chapter-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 10px; cursor: pointer; transition: border-color .2s, background .2s;
+    }
+    .chapter-item:hover { border-color: rgba(255,255,255,.2); background: var(--bg3); }
+    .ch-left { display: flex; align-items: center; gap: 14px; }
+    .ch-num { font-family: var(--font-display); font-size: 18px; color: var(--accent); min-width: 60px; }
+    .ch-title { font-size: 14px; font-weight: 500; }
+    .ch-date { font-size: 12px; color: var(--muted); }
+    .ch-right { display: flex; align-items: center; gap: 12px; }
+    .ch-pages { font-size: 12px; color: var(--muted); }
+    .ch-arrow { color: var(--muted); font-size: 16px; }
+
+    .empty-state { text-align: center; padding: 4rem 2rem; color: var(--muted); }
+    .empty-state i { font-size: 48px; display: block; margin-bottom: 1rem; opacity: .3; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="../index.html" class="logo">INK<span>.</span>READ</a>
+  <ul class="nav-links">
+    <li><a href="../index.html">Browse</a></li>
+  </ul>
+  <div class="nav-right">
+    <a href="admin.html"><button class="btn btn-ghost">Admin</button></a>
+  </div>
+</nav>
+
+<div class="comic-hero" id="comicHero">
+  <div style="color:var(--muted);font-size:13px">Loading...</div>
+</div>
+
+<div class="chapters-section">
+  <div class="section-title">Chapters</div>
+  <div class="chapter-list" id="chapterList">
+    <div style="color:var(--muted);font-size:13px">Loading chapters...</div>
+  </div>
+</div>
+
+<footer>© 2026 InkRead</footer>
+
+<script>
+const API = 'http://localhost:3000/api';
+const params = new URLSearchParams(location.search);
+const comicId = params.get('id');
+
+if (!comicId) location.href = '../index.html';
+
+async function load() {
+  try {
+    const [comicRes, chapRes] = await Promise.all([
+      fetch(`${API}/comics/${comicId}`),
+      fetch(`${API}/comics/${comicId}/chapters`)
+    ]);
+    const comic = await comicRes.json();
+    const chapters = await chapRes.json();
+
+    document.title = `${comic.title} — InkRead`;
+
+    const coverHtml = comic.cover_image
+      ? `<img src="${API.replace('/api','')}/${comic.cover_image}" alt="${comic.title}">`
+      : `<div class="cover-placeholder">${comic.title[0]}</div>`;
+
+    document.getElementById('comicHero').innerHTML = `
+      <div class="comic-cover-wrap">${coverHtml}</div>
+      <div class="comic-info">
+        <div class="comic-title-main">${comic.title}</div>
+        <div class="comic-tags">
+          <span class="tag tag-active">${comic.genre}</span>
+          <span class="tag">${comic.type}</span>
+          ${comic.status ? `<span class="tag">${comic.status}</span>` : ''}
+        </div>
+        <div class="comic-desc">${comic.description || 'No description available.'}</div>
+        <div class="comic-stats">
+          <div class="stat"><div class="stat-val">${chapters.length}</div><div class="stat-label">Chapters</div></div>
+          <div class="stat"><div class="stat-val">${(comic.views||0).toLocaleString()}</div><div class="stat-label">Views</div></div>
+        </div>
+        ${chapters.length ? `<a class="btn-read" href="reader.html?comic=${comicId}&chapter=${chapters[chapters.length-1].id}"><i class="ti ti-player-play"></i> Start reading</a>` : ''}
+      </div>`;
+
+    const list = document.getElementById('chapterList');
+    if (!chapters.length) {
+      list.innerHTML = `<div class="empty-state"><i class="ti ti-book"></i>No chapters yet.</div>`;
+      return;
+    }
+    list.innerHTML = [...chapters].reverse().map(ch => `
+      <a class="chapter-item" href="reader.html?comic=${comicId}&chapter=${ch.id}">
+        <div class="ch-left">
+          <span class="ch-num">Ch.${ch.number}</span>
+          <div>
+            <div class="ch-title">${ch.title || 'Chapter ' + ch.number}</div>
+            <div class="ch-date">${ch.created_at ? new Date(ch.created_at).toLocaleDateString() : ''}</div>
+          </div>
+        </div>
+        <div class="ch-right">
+          <span class="ch-pages">${ch.page_count || 0} pages</span>
+          <i class="ti ti-chevron-right ch-arrow"></i>
+        </div>
+      </a>`).join('');
+  } catch(e) {
+    document.getElementById('comicHero').innerHTML = '<div style="color:var(--muted);padding:2rem">Could not load comic. Make sure the server is running.</div>';
+  }
+}
+
+load();
+</script>
+</body>
+</html>
