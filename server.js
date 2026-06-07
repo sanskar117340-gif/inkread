@@ -98,6 +98,27 @@ app.post('/api/comics', upload.single('cover'), async (req, res) => {
   res.json(comic);
 });
 
+// PUT edit comic
+app.put('/api/comics/:id', upload.single('cover'), async (req, res) => {
+  const id = parseInt(req.params.id);
+  const comic = db.data.comics.find(c => c.id === id);
+  if (!comic) return res.status(404).json({ error: 'Not found' });
+  const { title, author, genre, type, status, description } = req.body;
+  if (title) comic.title = title;
+  if (author !== undefined) comic.author = author;
+  if (genre) comic.genre = genre;
+  if (type) comic.type = type;
+  if (status) comic.status = status;
+  if (description !== undefined) comic.description = description;
+  if (req.file) {
+    // delete old cover
+    if (comic.cover_image) { const p = path.join(__dirname, comic.cover_image); if (fs.existsSync(p)) fs.unlinkSync(p); }
+    comic.cover_image = `uploads/covers/${req.file.filename}`;
+  }
+  await db.write();
+  res.json(comic);
+});
+
 // DELETE comic
 app.delete('/api/comics/:id', async (req, res) => {
   const id = parseInt(req.params.id);
