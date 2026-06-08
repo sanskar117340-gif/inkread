@@ -157,6 +157,7 @@ app.get('/api/comics/:id/chapters', (req, res) => {
   const chapters = db.data.chapters
     .filter(ch => ch.comicId === comicId)
     .sort((a, b) => a.number - b.number)
+    .filter(ch => !ch.releaseDate || new Date(ch.releaseDate) <= new Date())
     .map(ch => ({
       ...ch,
       page_count: db.data.pages.filter(p => p.chapterId === ch.id).length
@@ -177,7 +178,7 @@ app.post('/api/comics/:id/chapters', upload.array('pages', 500), async (req, res
   const comic = db.data.comics.find(c => c.id === comicId);
   if (!comic) return res.status(404).json({ error: 'Comic not found' });
 
-  const { number, title } = req.body;
+  const { number, title, releaseDate } = req.body;
   if (!number) return res.status(400).json({ error: 'Chapter number required' });
 
   const chapter = {
@@ -185,6 +186,7 @@ app.post('/api/comics/:id/chapters', upload.array('pages', 500), async (req, res
     comicId,
     number: parseInt(number),
     title: title || null,
+    releaseDate: releaseDate || null,
     createdAt: new Date().toISOString()
   };
   db.data.chapters.push(chapter);

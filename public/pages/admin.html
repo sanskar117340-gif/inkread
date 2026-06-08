@@ -95,6 +95,17 @@
   </div>
 </nav>
 
+<div id="loginScreen" style="display:none;min-height:calc(100vh - 58px);align-items:center;justify-content:center;background:var(--bg)">
+  <div style="background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:2.5rem;width:360px;text-align:center">
+    <div style="font-family:var(--font-display);font-size:32px;margin-bottom:0.5rem">INK<span style="color:#e8433a">.</span>READ</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:2rem">Admin access only</div>
+    <input type="password" id="pwInput" placeholder="Enter password" style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-size:14px;outline:none;margin-bottom:12px;font-family:var(--font-body)"/>
+    <button onclick="tryLogin()" style="width:100%;background:#e8433a;color:#fff;border:none;border-radius:8px;padding:10px;font-size:14px;font-weight:600;cursor:pointer;font-family:var(--font-body)">Login</button>
+    <div id="pwError" style="color:#e8433a;font-size:12px;margin-top:10px;display:none">Wrong password. Try again.</div>
+  </div>
+</div>
+
+<div id="adminWrap">
 <div class="admin-layout">
   <div class="sidebar">
     <div class="sidebar-title">Admin</div>
@@ -165,6 +176,7 @@
           <div class="form-group"><label>Chapter number</label><input type="number" id="chapterNum" placeholder="e.g. 1" min="1"/></div>
         </div>
         <div class="form-group" style="margin-bottom:12px"><label>Chapter title (optional)</label><input type="text" id="chapterTitle" placeholder="e.g. The beginning"/></div>
+        <div class="form-group" style="margin-bottom:12px"><label>Schedule release (optional)</label><input type="datetime-local" id="chapterRelease"/><div style="font-size:11px;color:var(--muted);margin-top:4px">Leave empty to publish immediately</div></div>
         <div class="form-group" style="margin-bottom:1rem">
           <label>Pages (images in order)</label>
           <div class="file-drop"><input type="file" id="pagesFiles" accept="image/*" multiple onchange="previewPages(this)"/>
@@ -233,6 +245,7 @@
 </div>
 
 <div class="toast" id="toast"></div>
+</div>
 
 <script>
 const API = '/api';
@@ -242,7 +255,7 @@ function showPanel(name) {
   document.querySelectorAll('.sidebar-item').forEach(s => s.classList.remove('active'));
   document.getElementById('panel-' + name).classList.add('active');
   document.getElementById('nav-' + name)?.classList.add('active');
-  if (name === 'comics') loadAdminComics();
+  if (name === 'comics') // auth handled below
   if (name === 'chapters') loadComicsForSelect();
 }
 
@@ -301,6 +314,8 @@ async function addChapter() {
   const fd = new FormData();
   fd.append('number', num);
   fd.append('title', document.getElementById('chapterTitle').value);
+  const releaseVal = document.getElementById('chapterRelease').value;
+  if (releaseVal) fd.append('releaseDate', new Date(releaseVal).toISOString());
   Array.from(files).forEach(f => fd.append('pages', f));
   try {
     const res = await fetch(`${API}/comics/${comicId}/chapters`, { method: 'POST', body: fd });
@@ -342,7 +357,7 @@ async function deleteComic(id, title) {
   if (!confirm(`Delete "${title}"? This removes all chapters and pages.`)) return;
   try {
     const res = await fetch(`${API}/comics/${id}`, { method: 'DELETE' });
-    if (res.ok) { toast('Deleted.'); loadAdminComics(); }
+    if (res.ok) { toast('Deleted.'); // auth handled below }
     else toast('Error deleting', 'error');
   } catch(e) { toast('Server error', 'error'); }
 }
@@ -420,7 +435,31 @@ async function deleteChapter(chapterId, comicId) {
   } catch(e) { toast('Server error', 'error'); }
 }
 
-loadAdminComics();
+// auth handled below
 </script>
 </body>
 </html>
+<script>
+const ADMIN_PASSWORD = 'inkread2026';
+function checkAuth() {
+  if (sessionStorage.getItem('inkread_auth') !== 'true') {
+    document.getElementById('adminWrap').style.display = 'none';
+    document.getElementById('loginScreen').style.display = 'flex';
+    return false;
+  }
+  return true;
+}
+function tryLogin() {
+  const val = document.getElementById('pwInput').value;
+  if (val === ADMIN_PASSWORD) {
+    sessionStorage.setItem('inkread_auth', 'true');
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('adminWrap').style.display = '';
+    loadAdminComics();
+  } else {
+    document.getElementById('pwError').style.display = 'block';
+  }
+}
+document.getElementById('pwInput').addEventListener('keydown', e => { if(e.key==='Enter') tryLogin(); });
+if (checkAuth()) loadAdminComics();
+</script>
